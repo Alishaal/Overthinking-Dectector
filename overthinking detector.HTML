@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overthinking Detector</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --accent-color: #4A90E2;
+            --accent-soft: #f0f7ff;
+            --border-color: #e5e7eb;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .brand-subtle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 16px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background-color: #fafafa;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.1);
+            background-color: #fff;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 999px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.2);
+        }
+
+        button:hover {
+            background-color: #357abd;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(74, 144, 226, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 30px;
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        .loading-dots::after {
+            content: '.';
+            animation: dots 1.5s steps(5, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            80%, 100% { content: ''; }
+        }
+
+        .result-card {
+            display: none;
+            background: white;
+            border: 1px solid var(--accent-soft);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-top: 40px;
+            box-shadow: var(--shadow);
+            text-align: left;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-item {
+            margin-bottom: 16px;
+        }
+
+        .result-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .result-value {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .suggested-action {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--accent-soft);
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        .try-again-btn {
+            margin-top: 30px;
+            background-color: transparent;
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            box-shadow: none;
+        }
+
+        .try-again-btn:hover {
+            background-color: var(--accent-soft);
+            color: var(--accent-color);
+            box-shadow: none;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 40px 0 20px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            h1 { font-size: 28px; }
+            .container { padding: 0 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="brand-subtle">An experimental project by Whyte</div>
+        
+        <h1>Overthinking Detector</h1>
+        <p class="subtitle">Type what you're overthinking about and let the detector analyze it.</p>
+
+        <div id="input-view" class="input-section">
+            <textarea id="thought-input" placeholder="I sent a message and they kept me on delivered." maxlength="500"></textarea>
+            <button id="analyze-btn">Analyze My Thoughts</button>
+        </div>
+
+        <div id="loading-view" class="loading">
+            <p>Analyzing brain activity<span class="loading-dots"></span></p>
+        </div>
+
+        <div id="result-view" class="result-card">
+            <div class="result-item">
+                <div class="result-label">Probability</div>
+                <div id="res-probability" class="result-value"></div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Diagnosis</div>
+                <div id="res-diagnosis" class="result-value"></div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Status</div>
+                <div id="res-status" class="result-value"></div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Reality Check</div>
+                <div id="res-reality" class="result-value"></div>
+            </div>
+            <div id="res-suggestion" class="suggested-action"></div>
+            
+            <button id="try-again-btn" class="try-again-btn">Try Again</button>
+        </div>
+    </div>
+
+    <footer>
+        Experimental tool • Built by Whyte
+    </footer>
+
+    <script>
+        const probabilities = [
+            "94.3863%", "99.9%", "87.123456789%", "100%", "Off the charts", "Galactic levels", "404: Chill not found", "92,987654321%", "96%" ,"1%", "2%", "3%", "4%", "5.37%", "6%", "7.0987%", "8%", "9.00000000000000000000000057%", "10%",
+"11%", "12.9%", "13%", "14%", "15%", "16%", "17%", "18%", "19%", "20.9%",
+"21487%", "22%", "23%", "24%", "25%", "26%", "27%", "28%", "29%", "30%",
+"31%", "32%", "33.9999999999%", "34%", "35%", "36%", "37%", "38%", "39%", "40%",
+"41%", "42%", "43%", "44%", "45%", "46%", "47%", "48%", "49.754832%", "50%",
+"51%", "52.88%", "53%", "54%", "55%", "56%", "57%", "58%", "59%", "60%",
+"61%", "62%", "63%", "64%", "65%", "66%", "67.69%", "68%", "69%", "70%",
+"71%", "72%", "73%", "74%", "75%", "76%", "77.276544%", "78%", "79%", "80%",
+"81%", "82%", "83%", "84%", "85%", "86%", "87%", "88%", "89%", "90%",
+"91%", "92.77777%", "93%", "94%", "95%", "96.4%", "97%", "98%", "99.10%", "1000000000000000000000000000000000000%",
+
+"99.9%",
+"0.1% (miracle level)",
+"Off the charts",
+"Galactic levels",
+"404: Chill not found",
+"Error: Brain overheating",
+"Infinity%",
+"Beyond measurable limits",
+"Quantum overthinking",
+"NASA-level analysis",
+"Certified overthinking",
+"Maximum brain usage",
+"Brain running in 8K",
+"Multiverse overthinking",
+"Emotional WiFi buffering",
+"Plot-twist probability",
+"Drama detected",
+"Social anxiety detected",
+"Detected: Chaos",
+"Certified spiral moment",
+"Brain.exe stopped working",
+"Extremely likely tbh"
+        ];
+
+        const diagnoses = [
+            "Your brain is running unnecessary simulations.",
+            "Acute case of 'What If' syndrome.",
+            "Excessive analysis of a two-letter text.",
+            "Hyper-fixation on a minor social interaction.",
+            "Mental loop detected. Reboot required.",
+            "Scenario-building engine is overheating.",
+            "Subconscious is writing a thriller based on a typo.",
+            "Chronic over-analysis of ordinary situations.",
+"Your brain is running 4K simulations for a 144p event.",
+"Severe case of 'reading between lines that don't exist'.",
+"Your mind is turning a text message into a Netflix series.",
+"Excessive replay of a 5-second conversation.",
+"Minor event upgraded to major crisis by imagination.",
+"Your brain is building theories like a conspiracy board.",
+"Emotional detective mode activated.",
+"Your mind is zooming into details nobody else noticed.",
+"Overthinking engine running at maximum capacity.",
+"Your brain is trying to decode normal human behavior.",
+"Thought spiral forming around a harmless moment.",
+"Unnecessary emotional calculations detected.",
+"Mind attempting to predict the future again.",
+"Social interaction being treated like a puzzle.",
+"Your brain opened 17 new 'what if' tabs.",
+"Speculation system working overtime.",
+"Your thoughts are performing Olympic-level gymnastics.",
+"Your brain is replaying the same scene again.",
+"Overthinking level approaching expert difficulty.",
+"Mind analyzing tone that probably wasn't there.",
+"Minor uncertainty turned into major theory.",
+"Your brain believes this situation needs investigation.",
+"Internal drama generator activated.",
+"Thought loop detected. Still spinning.",
+"Brain attempting to mind-read other humans.",
+"Normal event interpreted as mysterious signal.",
+"Imagination currently ahead of reality.",
+"Your brain is adding dramatic background music.",
+"Overanalysis of punctuation detected.",
+"Thoughts escalating faster than facts.",
+"Mind filling gaps with wild assumptions.",
+"Scenario generator working overtime.",
+"Internal narrator exaggerating the situation.",
+"Brain trying to solve a problem that doesn't exist.",
+"Harmless moment treated like breaking news.",
+"Overthinking algorithm running endlessly.",
+"Mind trying to predict everyone's reaction.",
+"Your brain suspects hidden meaning everywhere.",
+"Emotional microscope activated.",
+"Simple message turned into psychological study.",
+"Brain replaying conversation with alternate endings.",
+"Minor doubt upgraded to full investigation.",
+"Thought system refusing to log off.",
+"Internal speculation increasing.",
+"Your brain thinks this needs a full analysis.",
+"Normal silence interpreted as suspicious.",
+"Mind inventing storylines again.",
+"Unnecessary conclusions forming.",
+"Thought engine stuck in replay mode.",
+"Your brain started writing fan fiction.",
+"Overthinking detected at advanced levels.",
+"Brain zooming in on harmless details.",
+"Speculation levels rising steadily.",
+"Mind predicting worst-case outcomes.",
+"Conversation replayed with dramatic editing.",
+"Brain assuming everyone noticed everything.",
+"Internal debate between logic and imagination.",
+"Your brain is building unnecessary theories.",
+"Emotional overprocessing detected.",
+"Mind treating a text message like philosophy.",
+"Minor awkward moment turned into legend.",
+"Brain believes something important happened.",
+"Thought loop refuses to close.",
+"Overthinking has entered marathon mode.",
+"Brain analyzing body language that isn't visible.",
+"Speculation exceeding available evidence.",
+"Mind adding plot twists to real life.",
+"Internal narrator refusing to chill.",
+"Your brain thinks this is a mystery novel.",
+"Reality and imagination currently negotiating.",
+"Your thoughts have formed a committee.",
+"Brain trying to solve imaginary problems.",
+"Your mind created five alternate timelines.",
+"Thought processing stuck on repeat.",
+"Brain believes this moment is historically important.",
+"Internal speculation reaching new levels.",
+"Mind questioning everything again.",
+"Overthinking system refusing shutdown.",
+"Brain rewriting the past again.",
+"Minor moment given dramatic interpretation.",
+"Thought generator producing extra theories.",
+"Mind assuming hidden motives.",
+"Overanalysis of silence detected.",
+"Brain expanding tiny signals.",
+"Internal monologue getting louder.",
+"Speculation dominating logic.",
+"Brain convinced something is wrong.",
+"Thoughts exaggerating importance again.",
+"Your mind is creating unnecessary complexity.",
+"Brain performing social math again.",
+"Internal storyline expanding rapidly.",
+"Thought replay continuing endlessly.",
+"Mind assuming negative possibilities.",
+"Overthinking software updating itself.",
+"Brain trying to read invisible signals.",
+"Emotional speculation reaching peak levels.",
+"Mind stuck analyzing earlier moment.",
+"Brain predicting conversations that never happened.",
+"Your thoughts are writing alternate endings.",
+"Minor interaction turned philosophical.",
+"Overanalysis of memory detected.",
+"Mind producing theories faster than facts.",
+"Brain investigating harmless behavior.",
+"Thought replay system malfunctioning.",
+"Speculation engine refuses to sleep.",
+"Mind treating normal events like clues.",
+"Brain assigning deep meaning to randomness.",
+"Thought spiral gaining momentum.",
+"Internal logic losing argument with imagination.",
+"Mind reviewing every word again.",
+"Brain believes the situation requires decoding.",
+"Thought generator producing extra drama.",
+"Speculation rising with no evidence.",
+"Mind trying to predict emotions of others.",
+"Brain refusing to accept simple explanations.",
+"Overthinking level classified as impressive.",
+"Thought pattern looping continuously.",
+"Mind turning small doubt into big concern.",
+"Brain believes hidden signals exist.",
+"Internal narrator escalating tension.",
+"Speculation dominating rational thought.",
+"Mind replaying tone and timing.",
+"Brain analyzing message structure unnecessarily.",
+"Thought analysis reaching extreme depth.",
+"Mind inventing possibilities again.",
+"Overthinking cycle continuing normally.",
+"Brain investigating harmless pauses.",
+"Thought processing stuck on analysis mode.",
+"Mind creating theories without data.",
+"Brain escalating simple interaction.",
+"Internal speculation continuing endlessly.",
+"Mind questioning past words again.",
+"Brain creating imaginary reactions.",
+"Thought replay refuses to end.",
+"Mind exaggerating potential outcomes.",
+"Brain forming unnecessary conclusions.",
+"Speculation turning casual moment serious.",
+"Thought cycle continuing without reason.",
+"Mind inventing hidden meanings again.",
+"Brain replaying details nobody else noticed.",
+"Internal dialogue expanding scenario.",
+"Thought process refusing simplicity.",
+"Mind treating casual moment like evidence.",
+"Brain inventing explanations again.",
+"Speculation reaching maximum curiosity.",
+"Thought replaying with added drama.",
+"Mind analyzing tone again.",
+"Brain assuming complicated motives.",
+"Internal theory development continuing.",
+"Thought engine refuses shutdown.",
+"Mind building narrative around silence.",
+"Brain treating guess as fact.",
+"Speculation running without supervision.",
+"Thought spiral showing no signs of stopping",
+"Mind turning uncertainty into story",
+"Brain analyzing every detail again",
+"Internal narrative expanding rapidly",
+"Thought system refusing simple answers",
+"Mind creating imaginary reactions again",
+"Brain attempting emotional prediction",
+"Speculation outrunning logic",
+"Thought loop gaining strength",
+"Mind interpreting normal behavior dramatically",
+"Brain assuming significance everywhere",
+"Internal storyline developing further",
+"Thought analysis exceeding necessity",
+"Mind building fictional explanations",
+"Brain repeating memory again",
+"Speculation growing without evidence",
+"Thought replay refusing closure",
+"Mind escalating tiny concerns",
+"Brain inventing emotional context",
+"Internal commentary getting louder",
+"Thought spiral gaining speed",
+"Mind predicting awkward futures",
+"Brain analyzing silence again",
+"Speculation replacing reality",
+"Thought generator still active",
+"Mind replaying conversation frame by frame",
+"Brain inventing reasons for normal actions",
+"Internal speculation ongoing",
+"Thought analysis becoming excessive",
+"Mind interpreting randomness emotionally",
+"Brain adding meaning where none exists",
+"Speculation rising without data",
+"Thought replay system still running",
+"Mind building theories again",
+"Brain analyzing situation unnecessarily",
+"Internal debate continuing",
+"Thought spiral refusing to end",
+"Mind imagining negative possibilities",
+"Brain exaggerating importance",
+"Speculation intensifying",
+"Thought process refusing closure"
+        ];
+
+        const statuses = [
+            "Overthinking Level – Galactic.",
+            "Code Red: Brain is spiraling.",
+            "System Overload: Too many tabs open in your mind.",
+            "Warning: Imagination is working overtime.",
+            "Critical: Searching for meaning where there is none.",
+            "Status: Thinking about thinking about thinking.",
+            "Probability scan: Your brain is currently overthinking.",
+"Status report: Mind running unnecessary background processes.",
+"Observation: You're analyzing something tiny again.",
+"Reality check: They probably didn't think twice about it.",
+"Brain analysis: You are currently in speculation mode.",
+"Alert level: Mild social overthinking detected.",
+"Internal system: Thoughts repeating again.",
+"Diagnostic: You are imagining conversations that never happened.",
+"Thought monitor: Replaying earlier events again.",
+"Conclusion: Your brain enjoys unnecessary drama.",
+
+"Detection: Over-analysis of a simple situation.",
+"Status: Brain writing alternative timelines.",
+"Scan result: Excessive imagination detected.",
+"Observation: You are reading tone where none exists.",
+"Reality update: Not everything has hidden meaning.",
+"Alert: Your brain opened another 'what if' scenario.",
+"Thought report: Small moment magnified again.",
+"Analysis: You're assuming negative outcomes.",
+"Brain signal: Memory replay detected.",
+"Status: Internal monologue getting louder.",
+
+"Observation: Your mind is doing detective work.",
+"Alert: Overthinking spiral forming.",
+"Diagnostic: Emotional speculation detected.",
+"Scan: Brain analyzing punctuation again.",
+"Result: Scenario generator active.",
+"Analysis: You're predicting reactions again.",
+"Status: Unnecessary concern detected.",
+"Reality notice: Most people don't analyze like this.",
+"Alert: Imagination exceeding evidence.",
+"Observation: You're second-guessing yourself.",
+
+"Detection: Minor detail under extreme analysis.",
+"Thought monitor: Conversation replay activated.",
+"Analysis: Brain filling information gaps.",
+"Status: Internal critic active.",
+"Alert: Unnecessary self-evaluation.",
+"Observation: You're rewriting the past.",
+"Result: Brain generating extra meaning.",
+"Reality check: Sometimes things are simple.",
+"Scan: Mind searching for mistakes.",
+"Status: Doubt levels rising.",
+
+"Alert: You're analyzing your own words again.",
+"Observation: Brain simulating reactions.",
+"Diagnostic: Unnecessary emotional processing.",
+"Status: Thought loop identified.",
+"Analysis: Overthinking intensity increasing.",
+"Reality note: Most people already forgot.",
+"Detection: Social anxiety calculation.",
+"Observation: You're assuming hidden intentions.",
+"Alert: Thought repetition detected.",
+"Result: Minor event treated like major event.",
+
+"Status: Brain attempting to solve nothing.",
+"Scan: Imaginary argument forming.",
+"Observation: You're predicting awkwardness.",
+"Alert: Mind creating fictional scenarios.",
+"Analysis: You are questioning yourself again.",
+"Reality notice: This situation isn't that deep.",
+"Thought monitor: Memory replay loop.",
+"Status: Brain exaggerating consequences.",
+"Diagnostic: Speculation overload.",
+"Observation: You're trying to read minds.",
+
+"Alert: Overinterpretation detected.",
+"Analysis: Your brain loves patterns.",
+"Status: Mental magnifying glass active.",
+"Reality check: It probably meant exactly that.",
+"Scan: Unnecessary worry initiated.",
+"Observation: You're imagining outcomes again.",
+"Result: Brain creating drama.",
+"Status: Minor detail under investigation.",
+"Analysis: Emotional assumptions forming.",
+"Alert: Unnecessary future prediction.",
+
+"Observation: Brain turning simple into complex.",
+"Diagnostic: Internal debate started.",
+"Scan: Doubt system activated.",
+"Reality notice: You can relax.",
+"Status: Thought spiral beginning.",
+"Analysis: Brain replaying words.",
+"Alert: Emotional magnification detected.",
+"Observation: You're imagining tone again.",
+"Result: Brain stuck on earlier moment.",
+"Status: Internal speculation ongoing.",
+
+"Analysis: You are reviewing past actions.",
+"Alert: Thought loop repeating.",
+"Observation: Brain overestimating importance.",
+"Reality check: Small mistakes fade quickly.",
+"Scan: Emotional prediction detected.",
+"Status: Brain generating possibilities.",
+"Analysis: You're questioning intentions.",
+"Alert: Speculation rising.",
+"Observation: Brain assuming worst-case scenario.",
+"Result: Minor event heavily analyzed.",
+
+"Status: Unnecessary concern detected.",
+"Scan: Thought repetition continuing.",
+"Observation: You're trying to control outcomes.",
+"Analysis: Brain creating conclusions.",
+"Alert: Doubt system still active.",
+"Reality notice: Things are usually simpler.",
+"Status: Internal commentary running.",
+"Observation: Brain exaggerating meaning.",
+"Diagnostic: Overthinking confirmed.",
+"Result: Thought loop unresolved.",
+
+"Alert: Brain replaying conversation again.",
+"Analysis: You're imagining alternative responses.",
+"Observation: Mind reviewing past moment.",
+"Reality check: Everyone moves on quickly.",
+"Status: Mental simulation engine running.",
+"Scan: Emotional analysis continuing.",
+"Alert: Unnecessary worry cycle.",
+"Observation: Brain creating assumptions.",
+"Result: Scenario generator active.",
+"Status: Mind circling same topic.",
+
+"Analysis: Brain expanding tiny detail.",
+"Alert: Thought repetition detected again.",
+"Observation: You're analyzing reactions.",
+"Reality notice: Not everything needs explanation.",
+"Scan: Emotional speculation ongoing.",
+"Status: Mind interpreting silence.",
+"Analysis: Brain building storylines.",
+"Alert: Internal critic active.",
+"Observation: You're thinking about it again.",
+"Result: Overthinking still in progress."
+        ];
+
+        const realityChecks = [
+            "They probably just replied quickly.",
+            "It's really not that deep, I promise.",
+            "They were likely eating a sandwich while typing.",
+            "Nobody noticed that thing you did 3 years ago.",
+            "They're probably overthinking their own reply too.",
+            "The silence just means they're busy, not mad.",
+            "You are the main character, but they are too." , 
+            "Suggested action: Stand up and stretch for 20 seconds.",
+            "They probably just replied quickly.",
+"It's really not that deep, I promise.",
+"They were likely eating a sandwich while typing.",
+"Nobody noticed that thing you did 3 years ago.",
+"They're probably overthinking their own reply too.",
+"The silence just means they're busy.",
+"Most people are thinking about themselves, not you.",
+"Your brain added extra meaning that isn't there.",
+"It was probably just a normal message.",
+"They likely sent it and moved on with their day.",
+"You're the only one replaying that moment.",
+"They probably forgot about it already.",
+"It wasn't a big deal to them.",
+"People rarely analyze things this deeply.",
+"You're giving this way too much importance.",
+"They were probably multitasking.",
+"They didn't analyze your words that much.",
+"It likely meant exactly what it said.",
+"No hidden message detected.",
+"They probably typed it without thinking much.",
+"The moment passed for them already.",
+"They probably moved on immediately.",
+"Your brain added extra drama.",
+"Nobody is investigating your message.",
+"They aren't studying your text like a detective.",
+"The situation is simpler than it feels.",
+"They likely sent it while doing something else.",
+"It wasn't a secret code.",
+"They probably didn't even reread it.",
+"Your brain is adding a soundtrack to a normal moment.",
+"They're probably thinking about lunch right now.",
+"The message wasn't a puzzle.",
+"They likely didn't analyze the tone.",
+"It wasn't a subtle signal.",
+"They probably forgot instantly.",
+"The situation isn't a mystery.",
+"They weren't trying to hint anything.",
+"They likely meant exactly what they typed.",
+"Your brain filled in imaginary details.",
+"They didn't run emotional analysis on it.",
+"They were probably distracted.",
+"It was just a quick reply.",
+"They didn't overthink it like this.",
+"The moment isn't as dramatic as it feels.",
+"They likely pressed send and continued scrolling.",
+"No secret meaning detected.",
+"They weren't crafting a hidden message.",
+"They probably didn't reread it twice.",
+"It was just another message in their day.",
+"They likely forgot already.",
+"They didn't replay the conversation later.",
+"They probably moved on within seconds.",
+"Your brain is exaggerating the importance.",
+"They didn't notice anything unusual.",
+"They weren't analyzing punctuation.",
+"They didn't read it with dramatic music.",
+"They likely meant exactly what it looked like.",
+"The message isn't a cryptic puzzle.",
+"They didn't pause to evaluate it deeply.",
+"They weren't secretly judging you.",
+"They were probably half distracted.",
+"They didn't build theories about it.",
+"It wasn't an important moment to them.",
+"They probably sent it without thinking.",
+"Your brain is overproducing theories.",
+"They likely didn't attach deeper meaning.",
+"It wasn't part of a hidden storyline.",
+"They didn't analyze the vibe of the message.",
+"They probably forgot the conversation happened.",
+"They didn't notice tiny details.",
+"It was just normal communication.",
+"They likely didn't interpret it emotionally.",
+"Your brain added complexity.",
+"They didn't spend time reflecting on it.",
+"It wasn't a defining moment.",
+"They probably had something else on their mind.",
+"They didn't zoom in on each word.",
+"It was probably casual.",
+"They didn't open a mental investigation.",
+"They likely moved on instantly.",
+"The moment didn't stick with them.",
+"They probably didn't reread it later.",
+"They weren't studying the wording.",
+"They likely just typed and sent.",
+"They didn't question their own reply.",
+"They didn't treat it like a big moment.",
+"It was just a regular interaction.",
+"They likely forgot about it already.",
+"They didn't build theories around it.",
+"They weren't checking tone carefully.",
+"They didn't think twice.",
+"They probably didn't notice anything strange.",
+"The situation is much simpler than your brain thinks.",
+"They didn't assign deep meaning.",
+"They weren't analyzing it from multiple angles.",
+"They likely typed it quickly.",
+"It wasn't a dramatic event.",
+"They didn't think about it afterward.",
+"They probably continued with their day.",
+"They didn't analyze the emotional weight.",
+"They likely weren't trying to hint anything.",
+"It wasn't a secret signal.",
+"They probably didn't care that much about wording.",
+"They didn't overinterpret your message.",
+"They likely forgot the exact wording already.",
+"They weren't reviewing it later.",
+"They didn't see hidden implications.",
+"They probably didn't think about it again.",
+"It wasn't a major moment for them.",
+"They likely treated it as normal conversation.",
+"They weren't decoding anything.",
+"They probably typed while doing something else.",
+"They didn't replay it in their head.",
+"They likely didn't notice small details.",
+"It wasn't complicated for them.",
+"They probably moved on instantly.",
+"They didn't build a narrative around it.",
+"They likely didn't think it was significant.",
+"It wasn't something they analyzed.",
+"They probably didn't reflect on it later.",
+"They didn't question the meaning.",
+"They likely didn't overthink their own words.",
+"It was probably routine communication.",
+"They didn't see hidden layers.",
+"They likely forgot it quickly.",
+"They weren't analyzing implications.",
+"They probably treated it as casual.",
+"They didn't reread the conversation.",
+"They likely didn't evaluate tone deeply.",
+"It wasn't mysterious to them.",
+"They probably didn't attach emotion to it.",
+"They didn't analyze it from different perspectives.",
+"They likely moved on within seconds.",
+"They didn't think about it again.",
+"It was likely just normal texting.",
+"They probably didn't worry about interpretation.",
+"They didn't create theories about it.",
+"They likely didn't pause to analyze.",
+"They weren't interpreting hidden signals.",
+"They probably forgot the message entirely.",
+"They didn't consider it important.",
+"They likely didn't analyze punctuation.",
+"It wasn't complicated for them.",
+"They probably didn't even remember sending it.",
+"They didn't see deeper meaning.",
+"They likely didn't reflect on it.",
+"They weren't analyzing emotional context.",
+"They probably didn't care about tiny details.",
+"They didn't build a storyline around it.",
+"They likely treated it casually.",
+"It wasn't significant to them.",
+"They probably didn't analyze wording choices.",
+"They didn't question how it sounded.",
+"They likely didn't revisit the conversation.",
+"It was probably just another text.",
+"They didn't view it as important.",
+"They likely didn't think about it later.",
+"They weren't reading between lines.",
+"They probably didn't attach hidden meaning.",
+"They didn't analyze the vibe.",
+"They likely didn't pause to interpret it.",
+"It was likely just routine texting.",
+"They didn't spend mental energy on it.",
+"They likely forgot about it quickly.",
+"They weren't decoding anything.",
+"They probably didn't reflect on it later.",
+"They didn't notice the small details.",
+"They likely didn't attach emotion.",
+"It was probably neutral for them.",
+"They didn't analyze it deeply.",
+"They likely didn't consider it significant.",
+"They probably didn't even remember the exact message.",
+"They didn't replay it in their head.",
+"They likely moved on immediately.",
+"They weren't trying to signal anything.",
+"They probably didn't think about the wording.",
+"They didn't analyze the message structure.",
+"They likely didn't see it as meaningful.",
+"It was probably just another text moment.",
+"They didn't assign emotional importance.",
+"They likely forgot it soon after.",
+"They weren't studying the conversation.",
+"They probably didn't think twice about it."
+
+        ];
+
+        const suggestions = [
+            "Suggested action: Drink water and stop staring at the chat.",
+            "Suggested action: Go do something productive.",
+            "Suggested action: Your brain needs a snack.",
+            "Suggested action: Put the phone down and look at a tree.",
+            "Suggested action: Take a deep breath. Now another one.",
+            "Suggested action: Listen to a song that makes you feel cool.",
+            "Suggested action: Close your eyes for 30 seconds.",
+            "Suggested action: Drink a glass of water.",
+"Suggested action: Go outside and get some fresh air.",
+"Suggested action: Look away from your screen for a minute.",
+"Suggested action: Walk around the room once.",
+"Suggested action: Take five slow deep breaths.",
+"Suggested action: Listen to a song and reset your brain.",
+"Suggested action: Send a random meme to a friend.",
+"Suggested action: Do ten jumping jacks.",
+"Suggested action: Clean your desk for two minutes.",
+
+"Suggested action: Open a window and breathe.",
+"Suggested action: Get a snack. Brains need fuel.",
+"Suggested action: Drink some water again.",
+"Suggested action: Touch grass. Literally.",
+"Suggested action: Walk to the kitchen and back.",
+"Suggested action: Blink slowly five times.",
+"Suggested action: Roll your shoulders.",
+"Suggested action: Stretch your arms above your head.",
+"Suggested action: Take a short walk.",
+"Suggested action: Close your eyes for ten seconds.",
+
+"Suggested action: Look at something far away.",
+"Suggested action: Change your sitting position.",
+"Suggested action: Take a deep breath and sigh.",
+"Suggested action: Write down one thing you need to do next.",
+"Suggested action: Drink tea or coffee.",
+"Suggested action: Play one relaxing song.",
+"Suggested action: Walk around for one minute.",
+"Suggested action: Crack your knuckles and reset.",
+"Suggested action: Look at the sky.",
+"Suggested action: Take three slow breaths.",
+
+"Suggested action: Do one small productive thing.",
+"Suggested action: Get up and stretch your legs.",
+"Suggested action: Splash water on your face.",
+"Suggested action: Step away from the screen.",
+"Suggested action: Look at a plant.",
+"Suggested action: Drink water before thinking more.",
+"Suggested action: Put your phone down for a minute.",
+"Suggested action: Take a short mental break.",
+"Suggested action: Walk to another room.",
+"Suggested action: Take a calm breath.",
+
+"Suggested action: Do a quick body stretch.",
+"Suggested action: Look outside the window.",
+"Suggested action: Drink something warm.",
+"Suggested action: Move your neck slowly.",
+"Suggested action: Relax your shoulders.",
+"Suggested action: Take a short pause.",
+"Suggested action: Sit up straight.",
+"Suggested action: Shake out your hands.",
+"Suggested action: Take a slow inhale.",
+"Suggested action: Exhale slowly.",
+
+"Suggested action: Put the phone down briefly.",
+"Suggested action: Walk for 60 seconds.",
+"Suggested action: Close your eyes for a moment.",
+"Suggested action: Stand and stretch.",
+"Suggested action: Drink some water again.",
+"Suggested action: Take a calm breath.",
+"Suggested action: Relax your jaw.",
+"Suggested action: Reset your posture.",
+"Suggested action: Blink slowly.",
+"Suggested action: Take a quiet pause.",
+
+"Suggested action: Change rooms briefly.",
+"Suggested action: Look at something green.",
+"Suggested action: Step outside if possible.",
+"Suggested action: Take a mini break.",
+"Suggested action: Breathe slowly.",
+"Suggested action: Sit comfortably.",
+"Suggested action: Stretch your fingers.",
+"Suggested action: Move your shoulders.",
+"Suggested action: Relax your eyes.",
+"Suggested action: Pause for a second.",
+
+"Suggested action: Drink cold water.",
+"Suggested action: Look at the ceiling.",
+"Suggested action: Relax your posture.",
+"Suggested action: Stretch your back.",
+"Suggested action: Shake your arms.",
+"Suggested action: Take a breath break.",
+"Suggested action: Look at something bright.",
+"Suggested action: Step away from the screen.",
+"Suggested action: Sit back and relax.",
+"Suggested action: Pause and breathe.",
+
+"Suggested action: Stretch your legs.",
+"Suggested action: Take a slow breath.",
+"Suggested action: Drink something refreshing.",
+"Suggested action: Blink a few times.",
+"Suggested action: Move your chair back.",
+"Suggested action: Look around the room.",
+"Suggested action: Relax your hands.",
+"Suggested action: Sit comfortably again.",
+"Suggested action: Take another breath.",
+"Suggested action: Pause for a moment.",
+
+"Suggested action: Walk around briefly.",
+"Suggested action: Look out a window.",
+"Suggested action: Drink water slowly.",
+"Suggested action: Stretch your arms.",
+"Suggested action: Relax your neck.",
+"Suggested action: Take a mindful breath.",
+"Suggested action: Blink and relax.",
+"Suggested action: Sit up straight again.",
+"Suggested action: Pause your thoughts.",
+"Suggested action: Take a small break.",
+
+"Suggested action: Move around for a minute.",
+"Suggested action: Stretch your shoulders.",
+"Suggested action: Drink some water.",
+"Suggested action: Close your eyes briefly.",
+"Suggested action: Relax your muscles.",
+"Suggested action: Step away for a second.",
+"Suggested action: Take a calm breath.",
+"Suggested action: Look outside.",
+"Suggested action: Stretch gently.",
+"Suggested action: Reset your posture.",
+
+"Suggested action: Relax your body.",
+"Suggested action: Take a breath pause.",
+"Suggested action: Drink water slowly.",
+"Suggested action: Look around calmly.",
+"Suggested action: Pause for a minute.",
+"Suggested action: Stretch your back gently.",
+"Suggested action: Relax your shoulders again.",
+"Suggested action: Take another breath.",
+"Suggested action: Sit comfortably.",
+"Suggested action: Pause and breathe slowly."
+        ];
+
+        const inputView = document.getElementById('input-view');
+        const loadingView = document.getElementById('loading-view');
+        const resultView = document.getElementById('result-view');
+        const thoughtInput = document.getElementById('thought-input');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const tryAgainBtn = document.getElementById('try-again-btn');
+
+        const resProbability = document.getElementById('res-probability');
+        const resDiagnosis = document.getElementById('res-diagnosis');
+        const resStatus = document.getElementById('res-status');
+        const resReality = document.getElementById('res-reality');
+        const resSuggestion = document.getElementById('res-suggestion');
+
+        function getRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        analyzeBtn.addEventListener('click', () => {
+            const thought = thoughtInput.value.trim();
+            if (!thought) {
+                alert("Please type something first!");
+                return;
+            }
+
+            // Show loading
+            inputView.style.display = 'none';
+            loadingView.style.display = 'block';
+
+            // Simulate analysis time
+            setTimeout(() => {
+                loadingView.style.display = 'none';
+                
+                // Set values
+                resProbability.textContent = getRandom(probabilities);
+                resDiagnosis.textContent = getRandom(diagnoses);
+                resStatus.textContent = getRandom(statuses);
+                resReality.textContent = getRandom(realityChecks);
+                resSuggestion.textContent = getRandom(suggestions);
+
+                // Show results
+                resultView.style.display = 'block';
+            }, 2000);
+        });
+
+        tryAgainBtn.addEventListener('click', () => {
+            resultView.style.display = 'none';
+            thoughtInput.value = '';
+            inputView.style.display = 'flex';
+        });
+
+        // Allow Enter key to trigger analysis
+        thoughtInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                analyzeBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
